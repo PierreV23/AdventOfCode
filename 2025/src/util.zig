@@ -163,3 +163,101 @@ pub fn Point(comptime T: type) type {
         col: T
     };
 }
+
+
+// pub fn Set(comptime T: type) type {
+//     return struct {
+//         ahm: std.AutoHashMap(T, bool),
+//         allocator: std.mem.Allocator,
+
+//         const Self = @This();
+
+//         pub fn init(allocator: std.mem.Allocator) Self {
+//             const self: Self = .{
+//                 .ahm = .init(allocator),
+//                 .allocator = allocator
+//             };
+//             return self;
+//         }
+
+//         pub fn deinit(self: *Self) void {
+//             self.ahm.deinit();
+//         }
+
+//         pub fn put(self: *Self, item: T) !void {
+//             try self.ahm.put(item, true);
+//         }
+
+//         pub fn remove(self: *Self, item: T) bool {
+//             return self.ahm.remove(item);
+//         }
+
+//         pub fn intersect(self: Self, other: Self) struct {
+//             new: Self,
+//             discarded: struct {
+//                 ptrs: std.ArrayList(@typeInfo(T).pointer),
+//                 allocator: std.mem.Allocator,
+
+//                 pub fn deinit(self: @This()) void {
+//                     self.ptrs.deinit(allocator);
+//                 }
+//             }
+//         } {
+//             var longer, var shorter = if (self.ahm.count() > other.ahm.count()) .{self, other} else .{other, self};
+//             var shorter_cloned = shorter.ahm.(longer.allocator);
+
+//         }
+//     };
+// }
+
+
+pub const PointXY = struct { x: u64, y: u64 };
+
+pub const LineType = enum {
+    HorizontalLine,
+    VerticalLine
+};
+
+pub const HorizontalLine = struct {
+    y: u64,
+    x_min: u64,
+    x_max: u64,
+};
+
+pub const VerticalLine = struct {
+    x: u64,
+    y_min: u64,
+    y_max: u64,
+};
+
+pub const Line = union(enum) {
+    HorizontalLine: HorizontalLine,
+    VerticalLine: VerticalLine,
+};
+
+pub fn lineKind(point1: PointXY, point2: PointXY) LineType {
+    const same_x = point1.x == point2.x;
+    const same_y = point1.y == point2.y;
+
+    if (!same_x and same_y) return LineType.HorizontalLine;
+    if (same_x and !same_y) return LineType.VerticalLine;
+    unreachable;
+}
+
+pub fn getLine(point1: PointXY, point2: PointXY) Line {
+    return switch (lineKind(point1, point2)) {
+        .HorizontalLine => Line{ .HorizontalLine = .{.y = point1.y, .x_min = @min(point1.x, point2.x), .x_max = @max(point1.x, point2.x)}},
+        .VerticalLine => Line{ .VerticalLine = .{ .x = point1.x, .y_min = @min(point1.y, point2.y), .y_max = @max(point1.y, point2.y)}}
+    };
+}
+
+pub fn lineIntersect(vertical: VerticalLine, horizontal: HorizontalLine) bool {
+    return (vertical.x > horizontal.x_min and
+           vertical.x < horizontal.x_max and
+           horizontal.y > vertical.y_min and
+           horizontal.y < vertical.y_max) or (
+               vertical.x > horizontal.x_min and
+                  vertical.x < horizontal.x_max and
+                  horizontal.y > vertical.y_min and
+                  horizontal.y < vertical.y_max);
+}
