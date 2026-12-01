@@ -1,0 +1,1 @@
+cat inp | sort | uniq -c | sort -rk1 | awk '{print $2}' | head -3 | perl -pe 'chomp if eof' | tr '\n' '*' | perl -lpe '' | bc 
