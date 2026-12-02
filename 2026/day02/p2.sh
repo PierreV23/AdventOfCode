@@ -1,0 +1,2 @@
+export $input="..."
+echo $input | fold -w1 | sort | uniq -c | tr 'roygbv' '612345' | sort -rk2 | awk 'BEGIN{sum=0; prev=0} {sum+=($1-1)*6+(($2-prev+6-1)%6+1); prev=$2; print $0 " - " sum " - " prev} END{print sum}'            
