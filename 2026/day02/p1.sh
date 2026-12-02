@@ -1,2 +1,1 @@
-export $input="..."
-echo $input | fold -w1 | awk 'BEGIN{p="r"} {print $0 "-" p; p=$0}' | tr 'roygbv' '0123456' | bc | awk '{print ($0+6) % 6}' | tr '0' '6' | perl -pe "chomp if eof" | tr '\n' '+' | perl -lpe '' | bc
+echo $input | tr 'roygbv' '012345' | fold -w1 | awk '{sum+=($1-prev+6-1)%6+1; prev=$1} END {print sum}' sum=0 prev=0

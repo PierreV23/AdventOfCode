@@ -1,1 +1,1 @@
-cat inp | perl -pe 'chomp if eof' | sort | uniq -c | sort -k1 | awk '{print $2}' | head -3 | perl -pe 'chomp if eof' | tr '\n' '*' | perl -lpe '' | bc  
+cat inp | sort | uniq -c | sort -k1 | head -3 | awk '{prod*=$2} END{print prod}' prod=1
