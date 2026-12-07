@@ -71,7 +71,7 @@ for corner in corners:
             q.append((other, dist+1))
             visited.add(other)
 
-print(distances)
+# print(distances)
 
 # max_distance = max(distances.values())
 
