@@ -1,73 +1,57 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = "==3.14.*"
-# dependencies = []
+# dependencies = ["sympy"]
 # ///
 
 import re
 import sys
-from dataclasses import dataclass
+
+from sympy import Eq, Symbol, linsolve, sympify
 
 file = sys.argv[1]
 
 
-type Loc = tuple[int, int]
-type Delta = Loc
+symbols = {}
+funcs = {"Bet": lambda m, n: (m + n) / 2, "Del": lambda m, d: m + d}
 
-@dataclass
-class At:
-    loc: Loc
 
-@dataclass
-class Bet:
-    a: str
-    b: str
+def add_symbols(it):
+    for i in it:
+        symbols[i] = Symbol(i)
 
-@dataclass
-class Del:
-    delta: Delta
-    from_: str
 
-instructions: dict[str, At | Bet | Del] = {}
+def parse(s):
+    return sympify(s, locals={**funcs, **symbols})
+
+
+y_equations = []
+x_equations = []
+
 with open(file) as f:
-    for line in f:
-        line = line.strip()
-        if not line:
-            continue
-        node = line.split()[0]
-        if "is at" in line:
-            loc = line.split("is at ")[1]
-            loc = tuple(map(int, loc.split(',')))
-            instructions[node] = At(loc) # type: ignore
-        elif "from" in  line:
-            # print(line)
-            m = re.fullmatch(r".+ is \+?(-?[0-9]+),\+?(-?[0-9]+) from (.+)", line)
-            assert m, (m, line)
-            y, x, from_ = m.groups()
-            instructions[node] = Del((int(y), int(x)), from_)
-        elif "between" in line:
-            m = re.fullmatch(r".+ between (.+) and (.+)", line)
-            assert m
-            instructions[node] = Bet(*m.groups())
+    for line in f.read().strip().split("\n"):
+        if m := re.fullmatch(r"(.+) is at ([0-9]+),([0-9]+)", line):
+            node, y, x = m.groups()
+            add_symbols((node,))
+            y_equations.append(Eq(parse(node), parse(y)))
+            x_equations.append(Eq(parse(node), parse(x)))
+        elif m := re.fullmatch(r"(.+) is \+?(-?[0-9]+),\+?(-?[0-9]+) from (.+)", line):
+            node, dy, dx, other = m.groups()
+            add_symbols((node, other))
+            y_equations.append(Eq(parse(node), parse(f"Del({other}, {dy})")))
+            x_equations.append(Eq(parse(node), parse(f"Del({other}, {dx})")))
+        elif m := re.fullmatch(r"(.+) is between (.+) and (.+)", line):
+            node, a, c = m.groups()
+            add_symbols((node, a, c))
+            y_equations.append(Eq(parse(node), parse(f"Bet({a}, {c})")))
+            x_equations.append(Eq(parse(node), parse(f"Bet({a}, {c})")))
         else:
-            assert 0
-            
-print(instructions)
+            assert 0, line
 
-def solv(node: str) -> Loc:
-    ins = instructions[node]
-    if isinstance(ins, At):
-        return ins.loc
-    elif isinstance(ins, Bet):
-        ya, xa = solv(ins.a)
-        yb, xb = solv(ins.b)
-        return (ya + yb) // 2, (xa + xb) // 2
-    elif isinstance(ins, Del):
-        y, x = solv(ins.from_)
-        yo, xo = ins.delta
-        return y+yo, x+xo
-    else:
-        assert 0
+syms = list(symbols.values())
+solutions_y = dict(zip(syms, *linsolve(y_equations, syms)))
+solutions_x = dict(zip(syms, *linsolve(x_equations, syms)))
 
-
-print(solv("SHOVEL"))
+symbol_shovel = symbols["SHOVEL"]
+print("part 1")
+print(solutions_y[symbol_shovel], solutions_x[symbol_shovel])
