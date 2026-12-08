@@ -123,7 +123,7 @@ def get_new_idx(idx: int):
 
 password = ""
 for i in range(length):
-    idx = start-1+i
+    idx = start-1+i+100000000000000
     while len(seed) <= (idx:=get_new_idx(idx)):
         ...
     print(idx, seed[idx])
