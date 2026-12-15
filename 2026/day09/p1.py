@@ -34,7 +34,7 @@ LEFT = 0, -1
 
 def as_string():
     return "\n".join(
-        "".join(board[y, x] for x in range(W))
+        "".join(board[y, x] for x in range(W)).replace(".", "█")
         for y in range(H)
     )
 
